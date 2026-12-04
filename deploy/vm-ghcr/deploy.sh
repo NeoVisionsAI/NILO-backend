@@ -28,14 +28,73 @@ require_credentials() {
   fi
 }
 
+sync_mosquitto_from_github() {
+  if [[ ! -x "$DIR/bootstrap.sh" ]]; then
+    echo "Falta bootstrap.sh; ejecuta ./update.sh" >&2
+    return 1
+  fi
+  echo "==> Sincronizando mosquitto/ y compose desde GitHub (bootstrap) ..."
+  "$DIR/bootstrap.sh"
+}
+
 require_mosquitto_files() {
   local conf="$DIR/mosquitto/mosquitto.conf"
   local entry="$DIR/mosquitto/docker-entrypoint.sh"
   if [[ ! -f "$conf" || ! -f "$entry" ]]; then
-    echo "Faltan ficheros MQTT en mosquitto/ (¿directorios vacíos tras un compose fallido?)." >&2
-    echo "Ejecuta: ./bootstrap.sh  o  rm -rf mosquitto && ./bootstrap.sh" >&2
+    sync_mosquitto_from_github || true
+  fi
+  if [[ ! -f "$conf" || ! -f "$entry" ]]; then
+    echo "Faltan ficheros MQTT en mosquitto/ tras bootstrap." >&2
     exit 1
   fi
+}
+
+wait_for_mosquitto_healthy() {
+  local max_sec="${NILO_MQTT_HEALTH_WAIT_SEC:-120}"
+  local interval="${NILO_MQTT_HEALTH_POLL_SEC:-5}"
+  local cid
+  cid="$(compose ps -q mosquitto 2>/dev/null | head -1 || true)"
+  if [[ -z "$cid" ]]; then
+    echo "No hay contenedor mosquitto en ejecución." >&2
+    return 1
+  fi
+  echo "==> Esperando Mosquitto healthy (hasta ${max_sec}s) ..."
+  local deadline=$((SECONDS + max_sec))
+  while ((SECONDS < deadline)); do
+    local status
+    status="$(
+      docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' "$cid" 2>/dev/null \
+        || echo missing
+    )"
+    case "$status" in
+      healthy|running)
+        if [[ "$status" == "healthy" ]]; then
+          echo "==> Mosquitto healthy"
+          return 0
+        fi
+        ;;
+      unhealthy)
+        echo "ERROR: Mosquitto marcado unhealthy por Docker." >&2
+        compose logs mosquitto --tail=40 >&2 || true
+        return 1
+        ;;
+    esac
+    sleep "$interval"
+  done
+  echo "ERROR: timeout esperando Mosquitto healthy." >&2
+  compose logs mosquitto --tail=40 >&2 || true
+  return 1
+}
+
+verify_mqtt_smoke() {
+  echo "==> Comprobación MQTT (auth + \$SYS/broker/uptime) ..."
+  if ! compose exec -T mosquitto sh -c \
+    'mosquitto_sub -h 127.0.0.1 -p 1883 -u "$MQTT_USER" -P "$MQTT_PASSWORD" -i deploy-check -W 10 -t '"'"'$SYS/broker/uptime'"'"' -C 1 >/dev/null 2>&1'; then
+    echo "ERROR: smoke test MQTT falló (credenciales o broker)." >&2
+    compose logs mosquitto --tail=30 >&2 || true
+    return 1
+  fi
+  echo "==> MQTT OK"
 }
 
 compose() {
@@ -72,13 +131,18 @@ cmd_deploy() {
   require_credentials
   require_mosquitto_files
   cd "$DIR"
-  echo "==> Pull ${NILO_API_IMAGE}"
+  echo "==> Pull imágenes (api + mosquitto)"
+  compose pull
+  echo "==> Mosquitto: aplicar compose/config y recrear contenedor"
+  compose up -d --force-recreate --no-deps mosquitto
+  wait_for_mosquitto_healthy
+  verify_mqtt_smoke
+  echo "==> API: pull + up (espera mosquitto healthy)"
   compose pull api
-  echo "==> Up (detached)"
-  compose up -d
+  compose up -d --remove-orphans
   wait_for_api_ready || true
-  echo "==> Health manual: curl -s http://127.0.0.1:8001/health | jq ."
-  echo "==> MQTT broker: puerto ${MQTT_PORT:-1883} user ${MQTT_USER:-nilo} (ver docs/22.mqtt_broker.md)"
+  echo "==> Health: curl -s http://127.0.0.1:8001/health | jq ."
+  echo "==> MQTT: puerto ${MQTT_PORT:-1883} user ${MQTT_USER:-nilo} (docs/22.mqtt_broker.md)"
 }
 
 # systemd mantiene compose en primer plano (Restart=always si cae).

@@ -50,7 +50,8 @@ run_all() {
   if ensure_bootstrap; then
     if ! "$DIR/bootstrap.sh"; then
       echo ""
-      echo "AVISO: bootstrap incompleto (¿push a main aun no visible?). Sigo con la imagen." >&2
+      echo "ERROR: bootstrap falló (¿push a main visible?). No despliego." >&2
+      exit 1
     fi
   fi
   echo ""
