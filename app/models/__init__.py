@@ -8,6 +8,7 @@ from app.models.landmarks import BodyLandmarks
 from app.models.medical_document import MedicalDocument
 from app.models.monitoring_session import MonitoringSession, VideoSegment
 from app.models.node import Node
+from app.models.node_notification import NodeNotification
 from app.models.pain_event import PainEvent
 from app.models.patient import Patient
 from app.models.physiological import PhysiologicalReading
@@ -18,6 +19,7 @@ ALL_DOCUMENT_MODELS = [
     User,
     Patient,
     Node,
+    NodeNotification,
     MonitoringSession,
     VideoSegment,
     PhysiologicalReading,
@@ -34,6 +36,7 @@ __all__ = [
     "MedicalDocument",
     "MonitoringSession",
     "Node",
+    "NodeNotification",
     "PainEvent",
     "Patient",
     "PhysiologicalReading",

@@ -6,6 +6,10 @@ import asyncio
 import json
 import logging
 import threading
+import uuid
+from collections import deque
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
 
 from app.core.config import settings
@@ -16,6 +20,49 @@ _client = None
 _loop_thread: threading.Thread | None = None
 _connected = False
 _lock = threading.Lock()
+_async_loop: asyncio.AbstractEventLoop | None = None
+_inbox_lock = threading.Lock()
+
+
+@dataclass(frozen=True)
+class MqttInboxItem:
+    id: str
+    topic: str
+    payload: str
+    received_at: datetime
+
+
+_inbox: deque[MqttInboxItem] = deque(maxlen=200)
+
+
+def _inbox_maxlen() -> int:
+    return max(50, settings.MQTT_INBOX_MAX)
+
+
+def _capture_inbox(topic: str, payload: str) -> None:
+    prefix = settings.MQTT_INBOX_TOPIC_PREFIX
+    if not topic.startswith(prefix):
+        return
+    item = MqttInboxItem(
+        id=uuid.uuid4().hex,
+        topic=topic,
+        payload=payload,
+        received_at=datetime.now(timezone.utc),
+    )
+    global _inbox
+    with _inbox_lock:
+        max_len = _inbox_maxlen()
+        if _inbox.maxlen != max_len:
+            _inbox = deque(_inbox, maxlen=max_len)
+        _inbox.append(item)
+
+
+def list_inbox(*, since: datetime | None = None, limit: int = 50) -> list[MqttInboxItem]:
+    with _inbox_lock:
+        items = list(_inbox)
+    if since is not None:
+        items = [i for i in items if i.received_at > since]
+    return items[-limit:]
 
 
 def is_mqtt_connected() -> bool:
@@ -49,9 +96,25 @@ def _on_disconnect(client, userdata, reason_code, properties=None):  # noqa: ANN
     logger.warning("MQTT disconnected reason_code=%s", reason_code)
 
 
+def _is_node_notification_topic(topic: str) -> bool:
+    t = topic.strip()
+    if t == "nilo/nodes/events":
+        return True
+    return t.startswith("nilo/nodes/") and t.endswith("/events")
+
+
 def _on_message(client, userdata, msg):  # noqa: ANN001
     payload = msg.payload.decode(errors="replace")
-    logger.info("MQTT message topic=%s payload=%s", msg.topic, payload[:500])
+    topic = msg.topic
+    logger.info("MQTT message topic=%s payload=%s", topic, payload[:500])
+    _capture_inbox(topic, payload)
+    if _is_node_notification_topic(topic) and _async_loop is not None:
+        from app.services.node_notification_mqtt import ingest_node_notification
+
+        asyncio.run_coroutine_threadsafe(
+            ingest_node_notification(topic, payload),
+            _async_loop,
+        )
 
 
 def _run_client() -> None:
@@ -81,7 +144,8 @@ def _run_client() -> None:
 async def start_mqtt_bus() -> None:
     if not settings.MQTT_ENABLED:
         return
-    global _loop_thread
+    global _loop_thread, _async_loop
+    _async_loop = asyncio.get_running_loop()
     if _loop_thread is not None and _loop_thread.is_alive():
         return
     logger.info(

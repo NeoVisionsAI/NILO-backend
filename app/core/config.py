@@ -121,10 +121,21 @@ class Settings(BaseSettings):
     MQTT_CLIENT_ID: str = "nilo-api"
     MQTT_KEEPALIVE: int = 60
     MQTT_SUBSCRIBE_TOPICS: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["nilo/commands/#", "nilo/orders/#"]
+        default_factory=lambda: [
+            "nilo/commands/#",
+            "nilo/orders/#",
+            "nilo/nodes/+/events",
+            "nilo/nodes/events",
+            "nilo/test/#",
+        ]
     )
     MQTT_STATUS_TOPIC: str = "nilo/api/status"
     MQTT_REQUIRE_HEALTH: bool = False
+    MQTT_INBOX_TOPIC_PREFIX: str = "nilo/test/"
+    MQTT_INBOX_MAX: int = 200
+    MQTT_LAB_DEFAULT_TOPIC: str = "nilo/test/web"
+    # Texto para la UI (host público del broker vía nginx stream, no el host Docker).
+    MQTT_PUBLIC_BROKER_HOST: str = ""
 
     # --- Backups (config.yaml) ---
     BACKUP_DIR: str = "backups"

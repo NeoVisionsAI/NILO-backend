@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     landmarks,
     mqtt,
     medical_documents,
+    node_notifications,
     nodes,
     pain_events,
     patients,
@@ -24,6 +25,11 @@ api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(admin.router)
 api_router.include_router(users.router, prefix="/users", tags=["users"])
 api_router.include_router(nodes.router, prefix="/nodes", tags=["nodes"])
+api_router.include_router(
+    node_notifications.router,
+    prefix="/node-notifications",
+    tags=["node-notifications"],
+)
 api_router.include_router(
     patients.router, prefix="/patients", tags=["patients"]
 )
