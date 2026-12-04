@@ -17,6 +17,7 @@ else
 fi
 
 FILES="compose.yaml deploy.sh configure.sh update.sh sync.sh run.sh credentials.env.example nilo-api-vm.service README.md"
+missing=0
 
 curl_fetch() {
   url="$1"
@@ -33,7 +34,16 @@ cd "$DIR"
 
 echo "==> Descargando deploy/vm-ghcr desde ${REPO}@${BRANCH} hacia ${DIR}"
 
-missing=0
+mkdir -p "$DIR/mosquitto"
+MOSQUITTO_FILES="mosquitto/mosquitto.conf mosquitto/docker-entrypoint.sh"
+for f in $MOSQUITTO_FILES; do
+  if ! curl_fetch "${BASE}/${f}" "$f"; then
+    echo "AVISO: fallo al descargar ${f}" >&2
+    missing=$((missing + 1))
+  fi
+done
+chmod +x "$DIR/mosquitto/docker-entrypoint.sh" 2>/dev/null || true
+
 for f in $FILES; do
   if ! curl_fetch "${BASE}/${f}" "$f"; then
     echo "AVISO: fallo al descargar ${f}" >&2

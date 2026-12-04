@@ -7,6 +7,32 @@
 #   sudo ./deploy.sh --install-systemd
 
 services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: always
+    env_file:
+      - credentials.env
+    environment:
+      MQTT_USER: ${MQTT_USER:-nilo}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-nilo}
+    ports:
+      - "0.0.0.0:${MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+      - mosquitto_data:/mosquitto/data
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_sub -h 127.0.0.1 -p 1883 -u \"$$MQTT_USER\" -P \"$$MQTT_PASSWORD\" -i hc -W 3 -t '$$SYS/broker/version' >/dev/null || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
   api:
     image: ${NILO_API_IMAGE:-ghcr.io/neovisionsai/nilo-backend:latest}
     restart: always
@@ -15,11 +41,18 @@ services:
     volumes:
       # Evita re-descargar Whisper en cada redeploy (HF cache).
       - whisper_model_cache:/root/.cache/huggingface
+    depends_on:
+      mosquitto:
+        condition: service_healthy
     environment:
       NILO_INFRA_HOST: ${NILO_INFRA_HOST:-127.0.0.1}
       MONGODB_PORT: ${MONGODB_PORT:-27018}
       MINIO_API_PORT: ${MINIO_API_PORT:-9002}
       MINIO_PUBLIC_HOST: ${MINIO_PUBLIC_HOST:-}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: ${MQTT_USER:-nilo}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-nilo}
       # MINIO_PUBLIC_SECURE / PORT / ENDPOINT: solo en credentials.env (no pasar vacíos aquí).
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,https://localhost:8080}
     ports:
@@ -37,3 +70,4 @@ services:
 
 volumes:
   whisper_model_cache:
+  mosquitto_data:

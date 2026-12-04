@@ -46,6 +46,33 @@ services:
       retries: 5
       start_period: 30s
 
+  mosquitto:
+    image: eclipse-mosquitto:2
+    pull_policy: if_not_present
+    restart: always
+    env_file:
+      - credentials.env
+    environment:
+      MQTT_USER: ${MQTT_USER:-nilo}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-nilo}
+    ports:
+      - "0.0.0.0:${MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./deploy/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./deploy/mosquitto/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+      - mosquitto_data:/mosquitto/data
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_sub -h 127.0.0.1 -p 1883 -u \"$$MQTT_USER\" -P \"$$MQTT_PASSWORD\" -i hc -W 3 -t '$$SYS/broker/version' >/dev/null || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
   api:
     build: .
     restart: always
@@ -53,6 +80,8 @@ services:
       mongo:
         condition: service_healthy
       minio:
+        condition: service_healthy
+      mosquitto:
         condition: service_healthy
     env_file:
       - credentials.env
@@ -63,6 +92,10 @@ services:
       NILO_INFRA_HOST: ${NILO_INFRA_HOST:-127.0.0.1}
       MINIO_API_PORT: ${MINIO_API_PORT:-9002}
       MINIO_PUBLIC_HOST: ${MINIO_PUBLIC_HOST:-}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: ${MQTT_USER:-nilo}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-nilo}
       BACKUP_DIR: /app/backups
       DISK_CHECK_PATHS: /,/var/minio-data,/var/mongo-data
       CORS_ORIGINS: ${CORS_ORIGINS:-http://192.168.1.43:8080,https://192.168.1.43:8080,http://localhost:8080,https://localhost:8080,http://127.0.0.1:8080,https://127.0.0.1:8080}
@@ -101,3 +134,4 @@ services:
 volumes:
   mongo_data:
   minio_data:
+  mosquitto_data:

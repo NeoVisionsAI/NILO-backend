@@ -50,6 +50,19 @@ AUTO_TRANSCRIBE_VOICE_NOTES: false
 TRANSCRIPTION_MAX_AUDIO_SECONDS: 600
 WHISPER_WARMUP_ON_STARTUP: true
 
+# --- MQTT (broker Mosquitto en compose; contraseña en credentials.env) ---
+MQTT_ENABLED: true
+MQTT_HOST: mosquitto
+MQTT_PORT: 1883
+MQTT_USER: nilo
+# MQTT_PASSWORD en credentials.env (default dev: nilo)
+MQTT_CLIENT_ID: nilo-api
+MQTT_SUBSCRIBE_TOPICS:
+  - "nilo/commands/#"
+  - "nilo/orders/#"
+MQTT_STATUS_TOPIC: nilo/api/status
+MQTT_REQUIRE_HEALTH: false
+
 # --- Security / JWT (non-sensitive) ---
 # JWT_SECRET_KEY is set in credentials.env.
 JWT_ALGORITHM: HS256

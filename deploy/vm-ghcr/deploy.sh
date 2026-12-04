@@ -67,6 +67,7 @@ cmd_deploy() {
   compose up -d
   wait_for_api_ready || true
   echo "==> Health manual: curl -s http://127.0.0.1:8001/health | jq ."
+  echo "==> MQTT broker: puerto ${MQTT_PORT:-1883} user ${MQTT_USER:-nilo} (ver docs/22.mqtt_broker.md)"
 }
 
 # systemd mantiene compose en primer plano (Restart=always si cae).

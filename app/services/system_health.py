@@ -9,6 +9,7 @@ from pathlib import Path
 from app.core.config import settings
 from app.db.mongodb import get_client
 from app.schemas.health import ComponentHealth, DiskHealth, HealthReport
+from app.services.mqtt_bus import is_mqtt_connected
 from app.services.speech_transcription import is_transcription_ready
 from app.storage.minio_client import ensure_bucket, get_minio
 
@@ -93,6 +94,17 @@ async def check_minio() -> ComponentHealth:
         return ComponentHealth(ok=False, detail=str(exc))
 
 
+def check_mqtt() -> ComponentHealth | None:
+    if not settings.MQTT_ENABLED:
+        return ComponentHealth(ok=True, detail="disabled")
+    if is_mqtt_connected():
+        return ComponentHealth(
+            ok=True,
+            detail=f"{settings.MQTT_HOST}:{settings.MQTT_PORT}",
+        )
+    return ComponentHealth(ok=False, detail="not connected")
+
+
 def check_transcription() -> ComponentHealth | None:
     if not settings.TRANSCRIPTION_ENABLED:
         return ComponentHealth(ok=True, detail="disabled")
@@ -110,6 +122,7 @@ async def build_health_report() -> HealthReport:
     mongo = await check_mongodb()
     minio = await check_minio()
     transcription = check_transcription()
+    mqtt = check_mqtt()
     disk = await asyncio.to_thread(check_disk_paths)
 
     disk_status = "ok"
@@ -121,7 +134,8 @@ async def build_health_report() -> HealthReport:
             disk_status = "warn"
 
     transcribe_ok = transcription is None or transcription.ok
-    ready = mongo.ok and minio.ok and transcribe_ok
+    mqtt_ok = mqtt is None or mqtt.ok or not settings.MQTT_REQUIRE_HEALTH
+    ready = mongo.ok and minio.ok and transcribe_ok and mqtt_ok
 
     if not ready or disk_status == "critical":
         status = "critical"
@@ -138,6 +152,7 @@ async def build_health_report() -> HealthReport:
         mongodb=mongo,
         minio=minio,
         transcription=transcription,
+        mqtt=mqtt,
         disk=disk,
         disk_status=disk_status,
     )

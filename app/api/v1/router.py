@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     audio,
     auth,
     landmarks,
+    mqtt,
     medical_documents,
     nodes,
     pain_events,
@@ -47,3 +48,4 @@ api_router.include_router(
     tags=["medical-documents"],
 )
 api_router.include_router(storage.router, prefix="/storage", tags=["storage"])
+api_router.include_router(mqtt.router, prefix="/mqtt", tags=["mqtt"])

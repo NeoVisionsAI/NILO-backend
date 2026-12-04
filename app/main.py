@@ -16,6 +16,7 @@ from app.db.mongodb import close_mongo_connection, connect_to_mongo
 from app.db.seed import seed_demo_users
 from app.models.enums import UserRole
 from app.models.user import User
+from app.services.mqtt_bus import start_mqtt_bus, stop_mqtt_bus
 from app.services.speech_transcription import warmup_whisper_model
 from app.services.system_health import build_health_report
 from app.storage.minio_client import ensure_bucket
@@ -72,7 +73,12 @@ async def lifespan(app: FastAPI):
             await asyncio.to_thread(warmup_whisper_model)
         except Exception as exc:  # noqa: BLE001
             logger.error("Whisper warmup failed: %s", exc)
+    try:
+        await start_mqtt_bus()
+    except Exception as exc:  # noqa: BLE001
+        logger.error("MQTT bus failed to start: %s", exc)
     yield
+    await stop_mqtt_bus()
     await close_mongo_connection()
 
 

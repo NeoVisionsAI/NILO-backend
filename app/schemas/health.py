@@ -29,5 +29,6 @@ class HealthReport(BaseModel):
     mongodb: ComponentHealth
     minio: ComponentHealth
     transcription: ComponentHealth | None = None
+    mqtt: ComponentHealth | None = None
     disk: list[DiskHealth]
     disk_status: str = Field(description="ok | warn | critical (worst path)")

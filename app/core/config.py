@@ -112,6 +112,20 @@ class Settings(BaseSettings):
     # Cargar/descargar Whisper al arrancar la API (evita latencia en el 1.er usuario).
     WHISPER_WARMUP_ON_STARTUP: bool = True
 
+    # --- MQTT (Mosquitto; órdenes a dispositivos / nilo-node) ---
+    MQTT_ENABLED: bool = True
+    MQTT_HOST: str = "mosquitto"
+    MQTT_PORT: int = 1883
+    MQTT_USER: str = "nilo"
+    MQTT_PASSWORD: str = "nilo"  # credentials.env — cambiar en producción
+    MQTT_CLIENT_ID: str = "nilo-api"
+    MQTT_KEEPALIVE: int = 60
+    MQTT_SUBSCRIBE_TOPICS: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["nilo/commands/#", "nilo/orders/#"]
+    )
+    MQTT_STATUS_TOPIC: str = "nilo/api/status"
+    MQTT_REQUIRE_HEALTH: bool = False
+
     # --- Backups (config.yaml) ---
     BACKUP_DIR: str = "backups"
     BACKUP_RETENTION_DAYS: int = 14
@@ -155,6 +169,27 @@ class Settings(BaseSettings):
 
     def disk_check_paths_list(self) -> list[str]:
         return list(self.DISK_CHECK_PATHS) if self.DISK_CHECK_PATHS else ["/"]
+
+    @field_validator("MQTT_SUBSCRIBE_TOPICS", mode="before")
+    @classmethod
+    def parse_mqtt_topics(cls, value: object) -> list[str]:
+        if value is None:
+            return ["nilo/commands/#"]
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return ["nilo/commands/#"]
+            return [t.strip() for t in stripped.split(",") if t.strip()]
+        if isinstance(value, (list, tuple)):
+            return [str(t).strip() for t in value if str(t).strip()]
+        return ["nilo/commands/#"]
+
+    def mqtt_subscribe_topics_list(self) -> list[str]:
+        return (
+            list(self.MQTT_SUBSCRIBE_TOPICS)
+            if self.MQTT_SUBSCRIBE_TOPICS
+            else ["nilo/commands/#"]
+        )
 
     # --- Security / JWT ---
     JWT_SECRET_KEY: str = "CHANGE_ME_IN_PRODUCTION"  # credentials.env
