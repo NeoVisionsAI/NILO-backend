@@ -28,6 +28,16 @@ require_credentials() {
   fi
 }
 
+require_mosquitto_files() {
+  local conf="$DIR/mosquitto/mosquitto.conf"
+  local entry="$DIR/mosquitto/docker-entrypoint.sh"
+  if [[ ! -f "$conf" || ! -f "$entry" ]]; then
+    echo "Faltan ficheros MQTT en mosquitto/ (¿directorios vacíos tras un compose fallido?)." >&2
+    echo "Ejecuta: ./bootstrap.sh  o  rm -rf mosquitto && ./bootstrap.sh" >&2
+    exit 1
+  fi
+}
+
 compose() {
   docker compose --env-file "$CRED" "$@"
 }
@@ -60,6 +70,7 @@ wait_for_api_ready() {
 cmd_deploy() {
   require_compose
   require_credentials
+  require_mosquitto_files
   cd "$DIR"
   echo "==> Pull ${NILO_API_IMAGE}"
   compose pull api
@@ -74,6 +85,7 @@ cmd_deploy() {
 cmd_foreground() {
   require_compose
   require_credentials
+  require_mosquitto_files
   cd "$DIR"
   echo "==> Pull ${NILO_API_IMAGE}"
   compose pull api || true

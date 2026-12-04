@@ -37,6 +37,11 @@ echo "==> Descargando deploy/vm-ghcr desde ${REPO}@${BRANCH} hacia ${DIR}"
 mkdir -p "$DIR/mosquitto"
 MOSQUITTO_FILES="mosquitto/mosquitto.conf mosquitto/docker-entrypoint.sh"
 for f in $MOSQUITTO_FILES; do
+  # Docker crea directorios vacíos si el bind mount no existía al primer `compose up`.
+  if [[ -e "$f" && ! -f "$f" ]]; then
+    echo "AVISO: ${f} no es un fichero (¿directorio por Docker?); recreando." >&2
+    rm -rf "$f"
+  fi
   if ! curl_fetch "${BASE}/${f}" "$f"; then
     echo "AVISO: fallo al descargar ${f}" >&2
     missing=$((missing + 1))
