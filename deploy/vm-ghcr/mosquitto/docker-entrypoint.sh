@@ -22,4 +22,11 @@ topic readwrite #
 topic read \$SYS/#
 EOF
 
+# El daemon corre como usuario mosquitto; sin chown no puede leer passwordfile/acl.
+if id mosquitto >/dev/null 2>&1; then
+  chown -R mosquitto:mosquitto "${DATA}"
+fi
+chmod 700 "${DATA}"
+chmod 600 "${PASSFILE}" "${ACL}"
+
 exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
