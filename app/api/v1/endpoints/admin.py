@@ -12,7 +12,15 @@ from app.models.enums import UserRole
 from app.models.node import Node
 from app.models.user import ClinicianProfile, PatientProfile, User
 from app.schemas.admin import AdminClinicianCreate, AdminPatientCreate
-from app.schemas.node import NodeCreate, NodeOut, NodeUpdate
+from app.schemas.node import (
+    NodeCreate,
+    NodeOut,
+    NodeUpdate,
+    NodeWithApiKeyOut,
+    node_with_api_key_out,
+)
+from app.services.node_api_key import assign_new_api_key
+from app.services.node_provision import insert_node_with_api_key
 from app.schemas.user import UserOut, UserUpdate
 from app.services.admin_search import search_nodes, search_users
 from app.services.clinical_patient import delete_clinical_patient, sync_clinical_patient
@@ -303,10 +311,14 @@ async def admin_list_nodes(
     )
 
 
-@router.post("/nodes", response_model=NodeOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/nodes",
+    response_model=NodeWithApiKeyOut,
+    status_code=status.HTTP_201_CREATED,
+)
 async def admin_create_node(
     payload: NodeCreate, _: User = Depends(require_root)
-) -> Node:
+) -> NodeWithApiKeyOut:
     existing = await Node.find_one(Node.mac_address == payload.mac_address)
     if existing is not None:
         raise HTTPException(
@@ -316,9 +328,8 @@ async def admin_create_node(
     data = payload.model_dump()
     password = data.pop("access_password", None)
     node = Node(**data)
-    apply_access_password(node, password)
-    await node.insert()
-    return node
+    api_key = await insert_node_with_api_key(node, password)
+    return node_with_api_key_out(node, api_key)
 
 
 @router.get("/nodes/{node_id}", response_model=NodeOut)
@@ -358,6 +369,19 @@ async def admin_update_node(
     node.updated_at = utcnow()
     await node.save()
     return node
+
+
+@router.post("/nodes/{node_id}/rotate-api-key", response_model=NodeWithApiKeyOut)
+async def admin_rotate_node_api_key(
+    node_id: PydanticObjectId, _: User = Depends(require_root)
+) -> NodeWithApiKeyOut:
+    node = await Node.get(node_id)
+    if node is None:
+        raise HTTPException(status_code=404, detail="Node not found")
+    api_key = await assign_new_api_key(node)
+    node.updated_at = utcnow()
+    await node.save()
+    return node_with_api_key_out(node, api_key)
 
 
 @router.delete("/nodes/{node_id}", status_code=status.HTTP_204_NO_CONTENT)

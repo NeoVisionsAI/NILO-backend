@@ -8,7 +8,9 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import get_current_user, require_staff
+from app.api.deps import get_current_user, require_staff, require_staff_or_node
+from app.api.principal import Principal
+from app.services.ingestion_scope import enforce_node_scope
 from app.core.config import settings
 from app.models.base import utcnow
 from app.models.enums import ProcessingStatus
@@ -36,12 +38,14 @@ class _PainEventUploadResponse(PainEventOut):
     status_code=status.HTTP_201_CREATED,
 )
 async def create_pain_event(
-    payload: PainEventCreate, current_user: User = Depends(require_staff)
+    payload: PainEventCreate,
+    principal: Principal = Depends(require_staff_or_node),
 ) -> _PainEventUploadResponse:
+    node_id = enforce_node_scope(principal, payload.node_id)
     await require_active_ingestion(
         session_id=payload.session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
     )
     filename = f"pain_{int(payload.start_ts.timestamp())}.{payload.file_extension}"
     object_key = minio_client.build_object_key(
@@ -54,7 +58,7 @@ async def create_pain_event(
     event = PainEvent(
         session_id=payload.session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
         start_ts=payload.start_ts,
         end_ts=payload.end_ts,
         duration_seconds=payload.duration_seconds,
@@ -63,7 +67,7 @@ async def create_pain_event(
         severity=payload.severity,
         notes=payload.notes,
         landmarks_source=payload.landmarks_source,
-        reported_by=current_user.id,
+        reported_by=principal.user.id if principal.user else None,
         status=ProcessingStatus.PENDING_UPLOAD,
     )
     await event.insert()

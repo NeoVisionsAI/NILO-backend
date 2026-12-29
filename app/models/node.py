@@ -52,6 +52,8 @@ class Node(Document, TimestampMixin):
 
     # Access password for the device (encrypted at rest, recoverable).
     access_password: EncryptedStr | None = None
+    # SHA-256 hex of ``nilo_nk_…`` API key (shown once on create / rotate).
+    api_key_hash: str | None = None
 
     # Timestamps reported by / about the node.
     last_update: datetime | None = None
@@ -63,7 +65,16 @@ class Node(Document, TimestampMixin):
         validate_on_save = True
         indexes = [
             IndexModel([("mac_address", ASCENDING)], unique=True),
+            IndexModel(
+                [("api_key_hash", ASCENDING)],
+                unique=True,
+                sparse=True,
+            ),
             IndexModel([("name", ASCENDING)]),
             IndexModel([("city", ASCENDING)]),
             IndexModel([("public_ip", ASCENDING)]),
         ]
+
+    @property
+    def api_key_configured(self) -> bool:
+        return self.api_key_hash is not None

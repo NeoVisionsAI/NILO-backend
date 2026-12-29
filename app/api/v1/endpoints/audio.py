@@ -25,7 +25,9 @@ from fastapi import (
 )
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import get_current_user, require_staff
+from app.api.deps import get_current_user, require_staff, require_staff_or_node
+from app.api.principal import Principal
+from app.services.ingestion_scope import enforce_node_scope
 from app.core.config import settings
 from app.core.upload_body import read_proxy_upload_bytes
 from app.models.audio import AudioRecording
@@ -70,9 +72,10 @@ async def upload_audio_body(
     duration_seconds: Annotated[float | None, Form()] = None,
     file_extension: Annotated[str, Form()] = "webm",
     format: Annotated[str | None, Form()] = None,
-    current_user: User = Depends(require_staff),
+    principal: Principal = Depends(require_staff_or_node),
 ) -> AudioRecording:
     """Multipart upload: API writes audio to MinIO."""
+    node_id = enforce_node_scope(principal, node_id)
     await require_active_ingestion(
         session_id=session_id,
         patient_id=patient_id,
@@ -107,7 +110,7 @@ async def upload_audio_body(
         size_bytes=size,
         format=format,
         status=ProcessingStatus.UPLOADED,
-        recorded_by=current_user.id,
+        recorded_by=principal.user.id if principal.user else None,
     )
     if kind == AudioKind.VOICE_NOTE:
         audio.transcription_status = TranscriptionStatus.PENDING
@@ -126,12 +129,14 @@ async def upload_audio_body(
     "", response_model=AudioUploadResponse, status_code=status.HTTP_201_CREATED
 )
 async def request_audio_upload(
-    payload: AudioUploadRequest, current_user: User = Depends(require_staff)
+    payload: AudioUploadRequest,
+    principal: Principal = Depends(require_staff_or_node),
 ) -> AudioUploadResponse:
+    node_id = enforce_node_scope(principal, payload.node_id)
     await require_active_ingestion(
         session_id=payload.session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
     )
     filename = f"{int(payload.start_ts.timestamp())}_{payload.kind.value}.{payload.file_extension}"
     modality = (
@@ -149,7 +154,7 @@ async def request_audio_upload(
     audio = AudioRecording(
         session_id=payload.session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
         kind=payload.kind,
         start_ts=payload.start_ts,
         end_ts=payload.end_ts,
@@ -158,7 +163,7 @@ async def request_audio_upload(
         object_key=object_key,
         format=payload.format,
         status=ProcessingStatus.PENDING_UPLOAD,
-        recorded_by=current_user.id,
+        recorded_by=principal.user.id if principal.user else None,
     )
     await audio.insert()
     upload_url = minio_client.presigned_put_url(object_key)

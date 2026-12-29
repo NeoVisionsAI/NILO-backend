@@ -8,6 +8,10 @@ from app.models.fields import EncStr
 from app.models.node import Node
 
 
+def normalize_mac(mac: str) -> str:
+    return mac.replace(":", "").replace("-", "").lower().strip()
+
+
 async def authenticate_node(mac_address: str, access_password: str) -> Node:
     node = await Node.find_one(Node.mac_address == mac_address)
     if node is None or node.access_password is None:

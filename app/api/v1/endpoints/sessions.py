@@ -4,7 +4,12 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import get_current_user, require_staff
+from app.api.deps import get_current_user, require_staff, require_staff_or_node
+from app.api.principal import Principal
+from app.services.ingestion_scope import (
+    assert_node_may_touch_session,
+    enforce_node_scope,
+)
 from app.core.config import settings
 from app.models.audio import AudioRecording
 from app.models.base import utcnow
@@ -48,17 +53,19 @@ router.include_router(session_text_notes.router)
     "", response_model=MonitoringSessionOut, status_code=status.HTTP_201_CREATED
 )
 async def create_session(
-    payload: MonitoringSessionCreate, _: User = Depends(require_staff)
+    payload: MonitoringSessionCreate,
+    principal: Principal = Depends(require_staff_or_node),
 ) -> MonitoringSession:
-    if payload.node_id is not None:
-        await require_node(payload.node_id)
+    node_id = enforce_node_scope(principal, payload.node_id)
+    if node_id is not None:
+        await require_node(node_id)
     patient = await Patient.get(payload.patient_id)
     if patient is None:
         raise HTTPException(status_code=404, detail="Patient not found")
     if (
-        payload.node_id is not None
+        node_id is not None
         and patient.node_id is not None
-        and patient.node_id != payload.node_id
+        and patient.node_id != node_id
     ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -67,7 +74,7 @@ async def create_session(
 
     session = MonitoringSession(
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
         external_session_id=payload.external_session_id,
         archive_chunk_seconds=payload.archive_chunk_seconds
         or settings.DEFAULT_VIDEO_CHUNK_SECONDS,
@@ -163,9 +170,11 @@ async def get_session_overview(
 
 @router.post("/{session_id}/end", response_model=MonitoringSessionOut)
 async def end_session(
-    session_id: PydanticObjectId, _: User = Depends(require_staff)
+    session_id: PydanticObjectId,
+    principal: Principal = Depends(require_staff_or_node),
 ) -> MonitoringSession:
     session = await require_session(session_id, must_be_active=True)
+    assert_node_may_touch_session(principal, session.node_id)
     session.status = MonitoringSessionStatus.COMPLETED
     session.ended_at = utcnow()
     session.updated_at = utcnow()
@@ -181,12 +190,14 @@ async def end_session(
 async def request_video_segment_upload(
     session_id: PydanticObjectId,
     payload: SegmentUploadRequest,
-    _: User = Depends(require_staff),
+    principal: Principal = Depends(require_staff_or_node),
 ) -> SegmentUploadResponse:
+    node_id = enforce_node_scope(principal, payload.node_id)
     session = await require_active_ingestion(
         session_id=session_id,
-        node_id=payload.node_id,
+        node_id=node_id,
     )
+    assert_node_may_touch_session(principal, session.node_id)
 
     filename = f"{payload.seq:06d}_{int(payload.start_ts.timestamp())}.{payload.file_extension}"
     object_key = minio_client.build_object_key(
@@ -200,7 +211,7 @@ async def request_video_segment_upload(
     segment = VideoSegment(
         session_id=session.id,
         patient_id=session.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
         seq=payload.seq,
         kind=payload.kind,
         fmt=payload.fmt,

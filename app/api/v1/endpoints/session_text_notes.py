@@ -3,7 +3,9 @@
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from app.api.deps import get_current_user, require_staff
+from app.api.deps import get_current_user, require_staff, require_staff_or_node
+from app.api.principal import Principal
+from app.services.ingestion_scope import enforce_node_scope
 from app.models.base import utcnow
 from app.models.session_text_note import SessionTextNote
 from app.models.user import User
@@ -26,20 +28,21 @@ router = APIRouter()
 async def create_text_note(
     session_id: PydanticObjectId,
     payload: SessionTextNoteCreate,
-    current_user: User = Depends(require_staff),
+    principal: Principal = Depends(require_staff_or_node),
 ) -> SessionTextNote:
+    node_id = enforce_node_scope(principal, payload.node_id)
     await require_session(
         session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
     )
     note = SessionTextNote(
         session_id=session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
         body=payload.body,
         recorded_at=payload.recorded_at or utcnow(),
-        author_id=current_user.id,
+        author_id=principal.user.id if principal.user else None,
     )
     await note.insert()
     return note

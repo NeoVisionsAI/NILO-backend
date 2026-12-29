@@ -11,7 +11,9 @@ of these records through ``User.linked_patient_id``.
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
-from app.api.deps import get_current_user, require_staff
+from app.api.deps import get_current_user, require_staff, resolve_principal
+from app.api.principal import Principal
+from app.services.ingestion_scope import enforce_node_scope
 from app.core import crypto
 from app.core.photo import upload_to_data_uri, validate_photo_data_uri
 from app.models.base import utcnow
@@ -71,8 +73,19 @@ async def list_patients(
     skip: int = 0,
     limit: int = 100,
     active_only: bool = True,
-    actor: User = Depends(get_current_user),
+    principal: Principal = Depends(resolve_principal),
 ) -> list[Patient]:
+    if principal.node is not None:
+        node_id = enforce_node_scope(principal, node_id)
+        filters = [Patient.node_id == node_id]
+        if active_only:
+            filters.append(Patient.is_active == True)  # noqa: E712
+        return await Patient.find(*filters).skip(skip).limit(limit).to_list()
+
+    actor = principal.user
+    if actor is None:
+        return []
+
     if actor.type_user == UserRole.ROOT:
         filters: list = []
         if active_only:
@@ -97,12 +110,20 @@ async def list_patients(
 
 @router.get("/{patient_id}", response_model=PatientOut)
 async def get_patient(
-    patient_id: PydanticObjectId, actor: User = Depends(get_current_user)
+    patient_id: PydanticObjectId, principal: Principal = Depends(resolve_principal)
 ) -> Patient:
     patient = await Patient.get(patient_id)
     if patient is None:
         raise HTTPException(status_code=404, detail="Patient not found")
-    if not _can_manage_patient(actor, patient):
+    if principal.node is not None:
+        if patient.node_id != principal.node.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Patient is not assigned to this node",
+            )
+        return patient
+    actor = principal.user
+    if actor is None or not _can_manage_patient(actor, patient):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not allowed to view this patient",

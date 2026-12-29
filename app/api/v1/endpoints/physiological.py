@@ -9,7 +9,9 @@ from datetime import datetime
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
-from app.api.deps import get_current_user, require_staff
+from app.api.deps import get_current_user, require_staff, require_staff_or_node
+from app.api.principal import Principal
+from app.services.ingestion_scope import enforce_node_scope
 from app.models.physiological import PhysiologicalReading
 from app.models.user import User
 from app.schemas.physiological import PhysiologicalCreate, PhysiologicalOut
@@ -23,14 +25,18 @@ router = APIRouter()
     "", response_model=PhysiologicalOut, status_code=status.HTTP_201_CREATED
 )
 async def create_reading(
-    payload: PhysiologicalCreate, _: User = Depends(require_staff)
+    payload: PhysiologicalCreate,
+    principal: Principal = Depends(require_staff_or_node),
 ) -> PhysiologicalReading:
+    node_id = enforce_node_scope(principal, payload.node_id)
     await require_active_ingestion(
         session_id=payload.session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
     )
-    reading = PhysiologicalReading(**payload.model_dump())
+    data = payload.model_dump()
+    data["node_id"] = node_id
+    reading = PhysiologicalReading(**data)
     await reading.insert()
     return reading
 
@@ -41,15 +47,20 @@ async def create_reading(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_readings_bulk(
-    payload: list[PhysiologicalCreate], _: User = Depends(require_staff)
+    payload: list[PhysiologicalCreate],
+    principal: Principal = Depends(require_staff_or_node),
 ) -> list[PhysiologicalReading]:
+    readings: list[PhysiologicalReading] = []
     for item in payload:
+        node_id = enforce_node_scope(principal, item.node_id)
         await require_active_ingestion(
             session_id=item.session_id,
             patient_id=item.patient_id,
-            node_id=item.node_id,
+            node_id=node_id,
         )
-    readings = [PhysiologicalReading(**item.model_dump()) for item in payload]
+        data = item.model_dump()
+        data["node_id"] = node_id
+        readings.append(PhysiologicalReading(**data))
     if readings:
         await PhysiologicalReading.insert_many(readings)
     return readings

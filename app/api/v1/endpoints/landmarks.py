@@ -11,7 +11,9 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import get_current_user, require_staff
+from app.api.deps import get_current_user, require_staff, require_staff_or_node
+from app.api.principal import Principal
+from app.services.ingestion_scope import enforce_node_scope
 from app.core.config import settings
 from app.core.upload_body import read_landmarks_upload_bytes
 from app.models.base import utcnow
@@ -67,9 +69,10 @@ async def upload_landmarks_body(
     file_extension: Annotated[
         str, Form(description="Storage extension, default json (use json if gzip wire)")
     ] = "json",
-    _: User = Depends(require_staff),
+    principal: Principal = Depends(require_staff_or_node),
 ) -> BodyLandmarks:
     """Multipart upload: API writes to MinIO (no browser presigned PUT)."""
+    node_id = enforce_node_scope(principal, node_id)
     await require_active_ingestion(
         session_id=session_id,
         patient_id=patient_id,
@@ -116,12 +119,14 @@ async def upload_landmarks_body(
     status_code=status.HTTP_201_CREATED,
 )
 async def request_landmarks_upload(
-    payload: LandmarksUploadRequest, _: User = Depends(require_staff)
+    payload: LandmarksUploadRequest,
+    principal: Principal = Depends(require_staff_or_node),
 ) -> _LandmarksUploadResponse:
+    node_id = enforce_node_scope(principal, payload.node_id)
     await require_active_ingestion(
         session_id=payload.session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
     )
     filename = f"landmarks_{int(payload.start_ts.timestamp())}_{payload.source.value}.{payload.file_extension}"
     modality = minio_client.landmarks_modality(payload.capture_kind.value)
@@ -135,7 +140,7 @@ async def request_landmarks_upload(
     doc = BodyLandmarks(
         session_id=payload.session_id,
         patient_id=payload.patient_id,
-        node_id=payload.node_id,
+        node_id=node_id,
         video_segment_id=payload.video_segment_id,
         source=payload.source,
         capture_kind=payload.capture_kind,

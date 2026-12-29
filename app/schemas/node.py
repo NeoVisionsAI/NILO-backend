@@ -6,6 +6,8 @@ from typing import Any
 from beanie import PydanticObjectId
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models.node import Node
+
 
 class NodeCreate(BaseModel):
     name: str
@@ -74,6 +76,18 @@ class NodeOut(BaseModel):
     last_update_ddns: datetime | None = None
     created_at: datetime
     updated_at: datetime
+    api_key_configured: bool = False
+
+
+class NodeWithApiKeyOut(NodeOut):
+    """Plaintext key is returned only on create or rotate."""
+
+    api_key: str
+
+
+def node_with_api_key_out(node: Node, api_key: str) -> NodeWithApiKeyOut:
+    base = NodeOut.model_validate(node)
+    return NodeWithApiKeyOut(**base.model_dump(), api_key=api_key)
 
 
 class NodeHeartbeat(BaseModel):
