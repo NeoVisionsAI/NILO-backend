@@ -18,6 +18,11 @@ from app.schemas.mqtt_lab import (
     MqttTestPublishRequest,
 )
 from app.services import mqtt_bus
+from app.schemas.monitoring_mqtt import (
+    MonitoringConfigureMqttBody,
+    MonitoringConfigureMqttResponse,
+)
+from app.services.monitoring_mqtt import publish_monitoring_configure
 from app.services.node_notification_mqtt import normalize_mac_key
 
 router = APIRouter()
@@ -170,3 +175,31 @@ async def mqtt_simulate_node_notification(
     }
     _publish_payload(topic, payload, qos=body.qos)
     return MqttPublishResponse(topic=topic, ok=True)
+
+
+@router.post(
+    "/commands/monitoring-configure",
+    response_model=MonitoringConfigureMqttResponse,
+)
+async def mqtt_monitoring_configure(
+    body: MonitoringConfigureMqttBody,
+    _: User = Depends(require_staff),
+) -> MonitoringConfigureMqttResponse:
+    """Publica `monitoring.configure` en `nilo/commands/{node_short_id}` (NILO-Node)."""
+    _require_mqtt_ready()
+    try:
+        topic, short, payload = await publish_monitoring_configure(
+            body,
+            topic_template=settings.MQTT_COMMANDS_TOPIC_TEMPLATE,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+    return MonitoringConfigureMqttResponse(
+        topic=topic,
+        ok=True,
+        node_short_id=short,
+        payload=payload,
+    )

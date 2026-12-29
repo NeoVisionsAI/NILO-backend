@@ -136,6 +136,7 @@ class Settings(BaseSettings):
     MQTT_LAB_DEFAULT_TOPIC: str = "nilo/test/web"
     # Texto para la UI (host público del broker vía nginx stream, no el host Docker).
     MQTT_PUBLIC_BROKER_HOST: str = ""
+    MQTT_COMMANDS_TOPIC_TEMPLATE: str = "nilo/commands/{node_short_id}"
 
     # --- Backups (config.yaml) ---
     BACKUP_DIR: str = "backups"

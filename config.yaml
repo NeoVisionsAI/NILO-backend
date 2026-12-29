@@ -70,6 +70,7 @@ MQTT_INBOX_MAX: 200
 MQTT_LAB_DEFAULT_TOPIC: "nilo/test/web"
 # IP o DNS público donde el host expone el puerto 1883 (laboratorio MQTT en UI).
 MQTT_PUBLIC_BROKER_HOST: ""
+MQTT_COMMANDS_TOPIC_TEMPLATE: "nilo/commands/{node_short_id}"
 
 # --- Security / JWT (non-sensitive) ---
 # JWT_SECRET_KEY is set in credentials.env.
