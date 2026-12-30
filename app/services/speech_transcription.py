@@ -187,7 +187,8 @@ def transcribe_audio_bytes(
         beam = settings.WHISPER_BEAM_SIZE
         if short_clip and beam > 1:
             beam = 1
-        # VAD solo en clips largos; en webm corto el tamaño en bytes engaña y borra toda la pista.
+        # Notas de voz clínicas (p. ej. 5–15 s): sin VAD para no recortar la frase.
+        # Audios largos: VAD opcional; si no sale texto, se reintenta sin VAD.
         use_vad = duration_sec > 30.0
 
         def _run(vad_filter: bool) -> tuple[list[str], object]:

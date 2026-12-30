@@ -77,11 +77,14 @@ async def transcribe_recording(
         await audio.save()
         raise
 
-    audio.transcription = text
+    audio.transcription = text if text else ""
     audio.transcription_status = TranscriptionStatus.DONE
     audio.updated_at = utcnow()
     await audio.save()
-    logger.info("Transcribed audio %s (%d chars)", audio_id, len(text))
+    if text:
+        logger.info("Transcribed audio %s (%d chars)", audio_id, len(text))
+    else:
+        logger.info("Transcribed audio %s (no speech; empty transcription)", audio_id)
     return audio
 
 
