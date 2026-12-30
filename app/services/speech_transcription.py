@@ -17,6 +17,7 @@ logger = logging.getLogger("nilo.transcription")
 _model = None
 _model_lock = threading.Lock()
 _warmup_done = False
+_infer_semaphore = threading.Semaphore(max(1, settings.WHISPER_MAX_CONCURRENT))
 
 
 class TranscriptionError(RuntimeError):
@@ -57,10 +58,12 @@ def _prepare_wav_path(audio_bytes: bytes, source_ext: str) -> tuple[str, list[st
             ],
             check=True,
             capture_output=True,
-            timeout=120,
+            timeout=60,
         )
     except FileNotFoundError as exc:
         raise TranscriptionError("ffmpeg not installed on server") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise TranscriptionError("ffmpeg timed out converting audio") from exc
     except subprocess.CalledProcessError as exc:
         stderr = (exc.stderr or b"").decode(errors="replace")[-500:]
         raise TranscriptionError(f"ffmpeg failed: {stderr}") from exc
@@ -75,6 +78,11 @@ def _cleanup_temp(paths: list[str]) -> None:
             pass
 
 
+def _cpu_threads_arg() -> int:
+    n = int(settings.WHISPER_CPU_THREADS or 0)
+    return n if n > 0 else 0
+
+
 def _get_whisper_model():
     global _model
     if _model is not None:
@@ -86,17 +94,22 @@ def _get_whisper_model():
             raise TranscriptionError("Transcription is disabled")
         from faster_whisper import WhisperModel
 
+        cpu_threads = _cpu_threads_arg()
         logger.info(
-            "Loading Whisper model '%s' (device=%s)",
+            "Loading Whisper model '%s' (device=%s, compute=%s, cpu_threads=%s)",
             settings.WHISPER_MODEL,
             settings.WHISPER_DEVICE,
+            settings.WHISPER_COMPUTE_TYPE,
+            cpu_threads or "auto",
         )
         try:
-            _model = WhisperModel(
-                settings.WHISPER_MODEL,
-                device=settings.WHISPER_DEVICE,
-                compute_type=settings.WHISPER_COMPUTE_TYPE,
-            )
+            kwargs: dict = {
+                "device": settings.WHISPER_DEVICE,
+                "compute_type": settings.WHISPER_COMPUTE_TYPE,
+            }
+            if cpu_threads > 0:
+                kwargs["cpu_threads"] = cpu_threads
+            _model = WhisperModel(settings.WHISPER_MODEL, **kwargs)
         except Exception as exc:  # noqa: BLE001
             raise TranscriptionError(f"Cannot load Whisper model: {exc}") from exc
         return _model
@@ -143,27 +156,46 @@ def transcribe_audio_bytes(
     """Return ``(text, detected_language)``."""
     if not audio_bytes:
         raise TranscriptionError("Empty audio payload")
+    t0 = time.perf_counter()
     ext = _extension_from_name(source_filename)
     wav_path, temps = _prepare_wav_path(audio_bytes, ext)
+    ffmpeg_ms = (time.perf_counter() - t0) * 1000
     try:
         model = _get_whisper_model()
         lang = language or settings.WHISPER_LANGUAGE or None
         if lang == "":
             lang = None
-        try:
-            # VAD off en clips cortos: evita falsos “sin voz” en notas de 2–5 s.
-            use_vad = len(audio_bytes) > 48_000
-            segments, info = model.transcribe(
-                wav_path,
-                language=lang,
-                vad_filter=use_vad,
-                beam_size=5,
-            )
-            parts = [seg.text.strip() for seg in segments if seg.text.strip()]
-        except Exception as exc:  # noqa: BLE001
-            raise TranscriptionError(f"Whisper inference failed: {exc}") from exc
+        short_clip = len(audio_bytes) <= 200_000
+        beam = settings.WHISPER_BEAM_SIZE
+        if short_clip and beam > 1:
+            beam = 1
+        use_vad = len(audio_bytes) > 48_000
+        t1 = time.perf_counter()
+        with _infer_semaphore:
+            try:
+                segments, info = model.transcribe(
+                    wav_path,
+                    language=lang,
+                    vad_filter=use_vad,
+                    beam_size=max(1, beam),
+                    condition_on_previous_text=not short_clip,
+                    without_timestamps=True,
+                )
+                parts = [seg.text.strip() for seg in segments if seg.text.strip()]
+            except Exception as exc:  # noqa: BLE001
+                raise TranscriptionError(f"Whisper inference failed: {exc}") from exc
+        whisper_ms = (time.perf_counter() - t1) * 1000
         text = " ".join(parts).strip()
         detected = getattr(info, "language", None)
+        total_ms = (time.perf_counter() - t0) * 1000
+        logger.info(
+            "Transcribed %.1f KiB in %.0fms (ffmpeg=%.0fms whisper=%.0fms beam=%s)",
+            len(audio_bytes) / 1024,
+            total_ms,
+            ffmpeg_ms,
+            whisper_ms,
+            beam,
+        )
         if not text:
             raise TranscriptionError("No speech detected in audio")
         return text, detected

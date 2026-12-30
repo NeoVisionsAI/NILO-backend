@@ -85,9 +85,12 @@ async def transcribe_recording(
     return audio
 
 
-async def transcribe_recording_background(audio_id: PydanticObjectId) -> None:
+async def transcribe_recording_background(
+    audio_id: PydanticObjectId,
+    language: str | None = None,
+) -> None:
     try:
-        await transcribe_recording(audio_id, force=False)
+        await transcribe_recording(audio_id, force=False, language=language)
     except LookupError:
         logger.warning("Background transcribe: audio %s not found", audio_id)
     except TranscriptionError as exc:

@@ -111,6 +111,11 @@ class Settings(BaseSettings):
     TRANSCRIPTION_MAX_AUDIO_SECONDS: float = 600.0
     # Cargar/descargar Whisper al arrancar la API (evita latencia en el 1.er usuario).
     WHISPER_WARMUP_ON_STARTUP: bool = True
+    # Rendimiento en CPU: base/tiny + beam_size 1 suele bastar para notas cortas.
+    WHISPER_BEAM_SIZE: int = 1
+    WHISPER_CPU_THREADS: int = 0  # 0 = dejar que faster-whisper elija (≈ núm. cores)
+    # Serializa inferencias Whisper (evita thrashing en VMs pequeñas).
+    WHISPER_MAX_CONCURRENT: int = 1
 
     # --- MQTT (Mosquitto; órdenes a dispositivos / nilo-node) ---
     MQTT_ENABLED: bool = True

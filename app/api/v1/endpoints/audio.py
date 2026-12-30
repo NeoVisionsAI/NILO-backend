@@ -270,8 +270,13 @@ async def transcribe_uploaded_file(
 @router.post("/{audio_id}/transcribe", response_model=AudioOut)
 async def transcribe_stored_audio(
     audio_id: PydanticObjectId,
+    background_tasks: BackgroundTasks,
     force: bool = Query(False),
     language: str | None = Query(None),
+    run_async: bool = Query(
+        False,
+        description="Si true, responde al momento con transcription_status=pending y transcribe en background",
+    ),
     _: User = Depends(require_staff),
 ) -> AudioRecording:
     """Download audio from MinIO, run Whisper, save ``transcription`` on the row."""
@@ -280,6 +285,17 @@ async def transcribe_stored_audio(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Transcription is disabled",
         )
+    if run_async:
+        audio = await AudioRecording.get(audio_id)
+        if audio is None:
+            raise HTTPException(status_code=404, detail="Audio not found")
+        audio.transcription_status = TranscriptionStatus.PENDING
+        audio.updated_at = utcnow()
+        await audio.save()
+        background_tasks.add_task(
+            transcribe_recording_background, audio_id, language
+        )
+        return audio
     try:
         return await transcribe_recording(audio_id, force=force, language=language)
     except LookupError:

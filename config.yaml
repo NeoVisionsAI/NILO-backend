@@ -42,11 +42,14 @@ MINIO_SSE: true
 
 # --- Transcripción (Whisper local vía faster-whisper; requiere ffmpeg en imagen) ---
 TRANSCRIPTION_ENABLED: true
-WHISPER_MODEL: small
+# En VMs sin GPU: tiny o base transcriben notas de 3–10 s mucho más rápido que small.
+WHISPER_MODEL: base
 WHISPER_LANGUAGE: es
 WHISPER_DEVICE: cpu
 WHISPER_COMPUTE_TYPE: int8
-AUTO_TRANSCRIBE_VOICE_NOTES: false
+WHISPER_BEAM_SIZE: 1
+# WHISPER_CPU_THREADS: 4
+AUTO_TRANSCRIBE_VOICE_NOTES: true
 TRANSCRIPTION_MAX_AUDIO_SECONDS: 600
 WHISPER_WARMUP_ON_STARTUP: true
 
