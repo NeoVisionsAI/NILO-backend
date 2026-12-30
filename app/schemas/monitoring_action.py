@@ -1,5 +1,7 @@
 """Acciones rápidas en sesión de monitorización."""
 
+from __future__ import annotations
+
 from datetime import datetime
 
 from beanie import PydanticObjectId
