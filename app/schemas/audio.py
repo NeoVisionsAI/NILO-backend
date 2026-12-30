@@ -32,7 +32,11 @@ class AudioUploadRequest(BaseModel):
 
 
 class AudioTranscriptionUpdate(BaseModel):
-    transcription: str
+    """Texto definitivo en Mongo (aceptar o corregir la propuesta de Whisper)."""
+
+    transcription: str = Field(
+        description="Texto final; cadena vacía válida si no hay/nota manual",
+    )
     transcription_status: TranscriptionStatus = TranscriptionStatus.DONE
 
 

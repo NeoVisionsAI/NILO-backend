@@ -334,6 +334,7 @@ async def set_transcription(
     payload: AudioTranscriptionUpdate,
     _: User = Depends(require_staff),
 ) -> AudioRecording:
+    """Persiste en Mongo el texto aceptado o corregido por el clínico (audio sigue en MinIO)."""
     audio = await AudioRecording.get(audio_id)
     if audio is None:
         raise HTTPException(status_code=404, detail="Audio not found")
