@@ -6,7 +6,9 @@
 from app.models.audio import AudioRecording
 from app.models.landmarks import BodyLandmarks
 from app.models.medical_document import MedicalDocument
+from app.models.monitoring_action_type import MonitoringActionType
 from app.models.monitoring_session import MonitoringSession, VideoSegment
+from app.models.monitoring_session_action import MonitoringSessionAction
 from app.models.node import Node
 from app.models.node_notification import NodeNotification
 from app.models.pain_event import PainEvent
@@ -28,6 +30,8 @@ ALL_DOCUMENT_MODELS = [
     BodyLandmarks,
     MedicalDocument,
     SessionTextNote,
+    MonitoringActionType,
+    MonitoringSessionAction,
 ]
 
 __all__ = [

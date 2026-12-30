@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     landmarks,
     mqtt,
     medical_documents,
+    monitoring_actions,
     node_notifications,
     nodes,
     pain_events,
@@ -35,6 +36,11 @@ api_router.include_router(
 )
 api_router.include_router(
     sessions.router, prefix="/sessions", tags=["sessions"]
+)
+api_router.include_router(
+    monitoring_actions.router,
+    prefix="/monitoring-actions",
+    tags=["monitoring-actions"],
 )
 api_router.include_router(
     physiological.router,

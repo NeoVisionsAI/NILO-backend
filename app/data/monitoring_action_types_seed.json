@@ -1,0 +1,744 @@
+[
+  {
+    "code": 1,
+    "labels": {
+      "es": {
+        "name": "Agitación / Inquietud motora",
+        "description": "Episodios de nerviosismo o desorientación"
+      },
+      "en": {
+        "name": "Agitation / Motor restlessness",
+        "description": "Episodes of nervousness or disorientation"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 2,
+    "labels": {
+      "es": {
+        "name": "Aislamiento",
+        "description": "Inicio y fin de medidas de aislamiento por contacto, gotas o aéreo"
+      },
+      "en": {
+        "name": "Isolation",
+        "description": "Start and end of contact, droplet, or airborne isolation measures"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 3,
+    "labels": {
+      "es": {
+        "name": "Alimentación (Enteral / Oral / Parenteral)",
+        "description": "Comida sólida, toma de biberón, lactancia materna o inicio de nutrición por sonda"
+      },
+      "en": {
+        "name": "Feeding (Enteral / Oral / Parenteral)",
+        "description": "Solid food, bottle feeding, breastfeeding, or tube feeding start"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 4,
+    "labels": {
+      "es": {
+        "name": "Apnea / Pausa respiratoria",
+        "description": "Especialmente relevante en neonatos y estudios del sueño"
+      },
+      "en": {
+        "name": "Apnea / Respiratory pause",
+        "description": "Especially relevant in neonates and sleep studies"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 5,
+    "labels": {
+      "es": {
+        "name": "Aseo / Higiene personal",
+        "description": "Baño en cama, ducha, cambio de pañal o higiene bucal"
+      },
+      "en": {
+        "name": "Hygiene / Personal care",
+        "description": "Bed bath, shower, diaper change, or oral care"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 6,
+    "labels": {
+      "es": {
+        "name": "Aspiración de secreciones",
+        "description": "Procedimiento en pacientes con vía aérea comprometida o traqueostomía"
+      },
+      "en": {
+        "name": "Suctioning of secretions",
+        "description": "In patients with compromised airway or tracheostomy"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 7,
+    "labels": {
+      "es": {
+        "name": "Bipedestación",
+        "description": "Tiempo que el paciente permanece de pie durante rehabilitación"
+      },
+      "en": {
+        "name": "Standing",
+        "description": "Time the patient remains standing during rehabilitation"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 8,
+    "labels": {
+      "es": {
+        "name": "Bloqueo / Pausa de monitorización",
+        "description": "Desconexión temporal de sensores por pruebas o traslado"
+      },
+      "en": {
+        "name": "Monitoring pause / Sensor disconnect",
+        "description": "Temporary sensor disconnection for tests or transfer"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 9,
+    "labels": {
+      "es": {
+        "name": "Caminar / Deambulación",
+        "description": "Con o sin ayudas técnicas como andador o muletas"
+      },
+      "en": {
+        "name": "Walking / Ambulation",
+        "description": "With or without assistive devices such as walker or crutches"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 10,
+    "labels": {
+      "es": {
+        "name": "Cambio postural",
+        "description": "Prevención de úlceras por presión: decúbito supino, lateral, prono"
+      },
+      "en": {
+        "name": "Repositioning",
+        "description": "Pressure ulcer prevention: supine, lateral, prone"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 11,
+    "labels": {
+      "es": {
+        "name": "Contacto piel con piel (Método canguro)",
+        "description": "Especialmente en neonatos con madre/padre"
+      },
+      "en": {
+        "name": "Skin-to-skin contact (Kangaroo care)",
+        "description": "Especially in neonates with mother/father"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 12,
+    "labels": {
+      "es": {
+        "name": "Convulsión / Episodio comicial",
+        "description": "Crítico medir la duración exacta"
+      },
+      "en": {
+        "name": "Seizure / Convulsive episode",
+        "description": "Exact duration is critical"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 13,
+    "labels": {
+      "es": {
+        "name": "Curas / Cuidado de heridas",
+        "description": "Limpieza, desbridamiento o cambio de apósitos"
+      },
+      "en": {
+        "name": "Wound care / Dressing changes",
+        "description": "Cleaning, debridement, or dressing change"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 14,
+    "labels": {
+      "es": {
+        "name": "Deglución / Prueba de disfagia",
+        "description": "Evaluación o entrenamiento para tragar"
+      },
+      "en": {
+        "name": "Swallowing / Dysphagia assessment",
+        "description": "Swallow evaluation or training"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 15,
+    "labels": {
+      "es": {
+        "name": "Descanso / Siesta",
+        "description": "Periodos cortos de reposo diurno"
+      },
+      "en": {
+        "name": "Rest / Nap",
+        "description": "Short daytime rest periods"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 16,
+    "labels": {
+      "es": {
+        "name": "Diálisis (Hemodiálisis / Peritoneal)",
+        "description": "Inicio y fin de la sesión"
+      },
+      "en": {
+        "name": "Dialysis (Hemodialysis / Peritoneal)",
+        "description": "Session start and end"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 17,
+    "labels": {
+      "es": {
+        "name": "Dolor (Episodio o pico de dolor)",
+        "description": "Ideal asociarlo luego a una escala EVA"
+      },
+      "en": {
+        "name": "Pain (Episode or pain peak)",
+        "description": "Ideally linked later to a VAS scale"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 18,
+    "labels": {
+      "es": {
+        "name": "Ejercicio terapéutico / Fisioterapia",
+        "description": "Sesiones de movilidad activa o pasiva"
+      },
+      "en": {
+        "name": "Therapeutic exercise / Physiotherapy",
+        "description": "Active or passive mobility sessions"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 19,
+    "labels": {
+      "es": {
+        "name": "Electroterapia / Estimulación",
+        "description": "Uso de TENS, electroestimulación muscular, etc."
+      },
+      "en": {
+        "name": "Electrotherapy / Stimulation",
+        "description": "TENS, neuromuscular electrical stimulation, etc."
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 20,
+    "labels": {
+      "es": {
+        "name": "Entrevista / Visita médica",
+        "description": "Momento en que el médico evalúa o informa al paciente"
+      },
+      "en": {
+        "name": "Interview / Medical visit",
+        "description": "When the physician assesses or informs the patient"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 21,
+    "labels": {
+      "es": {
+        "name": "Erguimiento / Sedestación",
+        "description": "Tiempo sentado en silla o borde de la cama"
+      },
+      "en": {
+        "name": "Sitting up / Sedestation",
+        "description": "Time sitting in chair or at bedside"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 22,
+    "labels": {
+      "es": {
+        "name": "Estímulo externo",
+        "description": "Ruido fuerte, luz intensa o alarma que pueda alterar los signos vitales"
+      },
+      "en": {
+        "name": "External stimulus",
+        "description": "Loud noise, bright light, or alarm that may affect vitals"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 23,
+    "labels": {
+      "es": {
+        "name": "Fisioterapia respiratoria",
+        "description": "Drenaje postural, vibraciones, espirometría incentivada"
+      },
+      "en": {
+        "name": "Respiratory physiotherapy",
+        "description": "Postural drainage, vibrations, incentive spirometry"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 24,
+    "labels": {
+      "es": {
+        "name": "Fototerapia",
+        "description": "Tratamiento con luz en neonatos con ictericia"
+      },
+      "en": {
+        "name": "Phototherapy",
+        "description": "Light treatment in neonates with jaundice"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 25,
+    "labels": {
+      "es": {
+        "name": "Hidroterapia",
+        "description": "Sesiones de rehabilitación en piscina o tanque"
+      },
+      "en": {
+        "name": "Hydrotherapy",
+        "description": "Rehabilitation sessions in pool or tank"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 26,
+    "labels": {
+      "es": {
+        "name": "Hipertermia / Fiebre",
+        "description": "Inicio y resolución de pico febril"
+      },
+      "en": {
+        "name": "Hyperthermia / Fever",
+        "description": "Start and resolution of febrile peak"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 27,
+    "labels": {
+      "es": {
+        "name": "Hipo / Reflujo / Regurgitación",
+        "description": "Eventos digestivos comunes en pediatría o UCI"
+      },
+      "en": {
+        "name": "Hiccups / Reflux / Regurgitation",
+        "description": "Common digestive events in pediatrics or ICU"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 28,
+    "labels": {
+      "es": {
+        "name": "Inmovilización / Contención mecánica",
+        "description": "Uso temporal por seguridad del paciente"
+      },
+      "en": {
+        "name": "Immobilization / Physical restraint",
+        "description": "Temporary use for patient safety"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 29,
+    "labels": {
+      "es": {
+        "name": "Intervención de enfermería",
+        "description": "Toma de constantes, canalización de vía, revisión general"
+      },
+      "en": {
+        "name": "Nursing intervention",
+        "description": "Vitals, IV line placement, general assessment"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 30,
+    "labels": {
+      "es": {
+        "name": "Intervención psicológica / Logopedia",
+        "description": "Sesiones de terapia del habla o apoyo emocional"
+      },
+      "en": {
+        "name": "Psychological / Speech therapy intervention",
+        "description": "Speech therapy or emotional support sessions"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 31,
+    "labels": {
+      "es": {
+        "name": "Lactancia materna",
+        "description": "Toma directa; útil registrar incluso qué pecho si es muy específico"
+      },
+      "en": {
+        "name": "Breastfeeding",
+        "description": "Direct feeding; optionally note which breast"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 32,
+    "labels": {
+      "es": {
+        "name": "Llanto / Irritabilidad",
+        "description": "Especialmente útil en neonatos, pediatría o pacientes con deterioro cognitivo"
+      },
+      "en": {
+        "name": "Crying / Irritability",
+        "description": "Especially useful in neonates, pediatrics, or cognitive impairment"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 33,
+    "labels": {
+      "es": {
+        "name": "Medicación (Administración / Infusión)",
+        "description": "Inicio de sueros, bolos intravenosos, inhaladores o medicación oral"
+      },
+      "en": {
+        "name": "Medication (Administration / Infusion)",
+        "description": "IV fluids, boluses, inhalers, or oral medication"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 34,
+    "labels": {
+      "es": {
+        "name": "Movilización pasiva",
+        "description": "Realizada por el personal o familiar cuando el paciente no colabora"
+      },
+      "en": {
+        "name": "Passive mobilization",
+        "description": "By staff or family when the patient does not cooperate"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 35,
+    "labels": {
+      "es": {
+        "name": "Oxigenoterapia",
+        "description": "Inicio, cambio de flujo/dispositivo o retirada de gafas nasales/mascarilla"
+      },
+      "en": {
+        "name": "Oxygen therapy",
+        "description": "Start, flow/device change, or removal of cannula/mask"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 36,
+    "labels": {
+      "es": {
+        "name": "Paseo / Salida al exterior",
+        "description": "Tiempo fuera de la habitación o del área hospitalaria"
+      },
+      "en": {
+        "name": "Walk / Outdoor outing",
+        "description": "Time outside the room or hospital unit"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 37,
+    "labels": {
+      "es": {
+        "name": "Prueba diagnóstica",
+        "description": "Radiografía, resonancia, electrocardiograma, ecografía"
+      },
+      "en": {
+        "name": "Diagnostic test",
+        "description": "X-ray, MRI, ECG, ultrasound"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 38,
+    "labels": {
+      "es": {
+        "name": "Punción / Extracción",
+        "description": "Analítica de sangre, gasometría, punción lumbar"
+      },
+      "en": {
+        "name": "Puncture / Specimen collection",
+        "description": "Blood draw, blood gas, lumbar puncture"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 39,
+    "labels": {
+      "es": {
+        "name": "Reanimación / Maniobras de emergencia",
+        "description": "Código azul, RCP, etc."
+      },
+      "en": {
+        "name": "Resuscitation / Emergency maneuvers",
+        "description": "Code blue, CPR, etc."
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 40,
+    "labels": {
+      "es": {
+        "name": "Rehabilitación cognitiva / Terapia ocupacional",
+        "description": "Ejercicios de memoria, motricidad fina, AVD"
+      },
+      "en": {
+        "name": "Cognitive rehab / Occupational therapy",
+        "description": "Memory exercises, fine motor skills, ADLs"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 41,
+    "labels": {
+      "es": {
+        "name": "Relajación / Técnicas de respiración",
+        "description": "Mindfulness, control de ansiedad"
+      },
+      "en": {
+        "name": "Relaxation / Breathing techniques",
+        "description": "Mindfulness, anxiety control"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 42,
+    "labels": {
+      "es": {
+        "name": "Respiración asistida / Ventilación mecánica",
+        "description": "Inicio, destete o cambios de modo ventilatorio"
+      },
+      "en": {
+        "name": "Assisted breathing / Mechanical ventilation",
+        "description": "Start, weaning, or ventilator mode changes"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 43,
+    "labels": {
+      "es": {
+        "name": "Sedación",
+        "description": "Inicio, ajuste de profundidad o retirada"
+      },
+      "en": {
+        "name": "Sedation",
+        "description": "Start, depth adjustment, or withdrawal"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 44,
+    "labels": {
+      "es": {
+        "name": "Sondaje (Vesical / Nasogástrico)",
+        "description": "Colocación, mantenimiento o retirada"
+      },
+      "en": {
+        "name": "Catheterization (Urinary / Nasogastric)",
+        "description": "Placement, maintenance, or removal"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 45,
+    "labels": {
+      "es": {
+        "name": "Sueño",
+        "description": "Inicio del sueño nocturno y despertar"
+      },
+      "en": {
+        "name": "Sleep",
+        "description": "Night sleep onset and waking"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 46,
+    "labels": {
+      "es": {
+        "name": "Temblor / Escalofrío",
+        "description": "Relevante para detectar fiebre incipiente o efectos secundarios"
+      },
+      "en": {
+        "name": "Tremor / Chills",
+        "description": "Relevant for early fever or side effects"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 47,
+    "labels": {
+      "es": {
+        "name": "Terapia con familiares / Visita",
+        "description": "Tiempo acompañado por madre, padre, pareja o cuidadores"
+      },
+      "en": {
+        "name": "Family therapy / Visit",
+        "description": "Time with mother, father, partner, or caregivers"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 48,
+    "labels": {
+      "es": {
+        "name": "Tos (Acceso de tos)",
+        "description": "Frecuencia y duración"
+      },
+      "en": {
+        "name": "Cough (Coughing spell)",
+        "description": "Frequency and duration"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 49,
+    "labels": {
+      "es": {
+        "name": "Transfusión",
+        "description": "Sangre, plaquetas o plasma"
+      },
+      "en": {
+        "name": "Transfusion",
+        "description": "Blood, platelets, or plasma"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 50,
+    "labels": {
+      "es": {
+        "name": "Traslado interno",
+        "description": "Movimiento de planta, a quirófano o a sala de pruebas"
+      },
+      "en": {
+        "name": "Internal transfer",
+        "description": "Ward move, to operating room, or testing area"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 51,
+    "labels": {
+      "es": {
+        "name": "Uso de baño / Eliminación",
+        "description": "Micción o deposición; fundamental en balances hídricos"
+      },
+      "en": {
+        "name": "Toilet use / Elimination",
+        "description": "Urination or bowel movement; relevant for fluid balance"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 52,
+    "labels": {
+      "es": {
+        "name": "Vómito / Náuseas",
+        "description": "Episodio de emesis"
+      },
+      "en": {
+        "name": "Vomiting / Nausea",
+        "description": "Emesis episode"
+      }
+    },
+    "is_other": false
+  },
+  {
+    "code": 53,
+    "labels": {
+      "es": {
+        "name": "Otra",
+        "description": "Acción no listada; describir en comentarios"
+      },
+      "en": {
+        "name": "Other",
+        "description": "Unlisted action; specify in comments"
+      }
+    },
+    "is_other": true
+  }
+]

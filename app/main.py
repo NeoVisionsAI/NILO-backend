@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.db.mongodb import close_mongo_connection, connect_to_mongo
 from app.db.seed import seed_demo_users
+from app.services.monitoring_action_catalog import seed_monitoring_action_types
 from app.models.enums import UserRole
 from app.models.user import User
 from app.services.mqtt_bus import start_mqtt_bus, stop_mqtt_bus
@@ -67,6 +68,7 @@ async def lifespan(app: FastAPI):
         logger.warning("Could not ensure MinIO bucket at startup: %s", exc)
     await _bootstrap_root_user()
     await seed_demo_users()
+    await seed_monitoring_action_types()
     if settings.TRANSCRIPTION_ENABLED and settings.WHISPER_WARMUP_ON_STARTUP:
         logger.info("Whisper warmup starting (model=%s)…", settings.WHISPER_MODEL)
         try:
