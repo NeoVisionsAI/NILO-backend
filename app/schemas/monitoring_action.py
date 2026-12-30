@@ -7,6 +7,7 @@ from datetime import datetime
 from beanie import PydanticObjectId
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.models.base import ensure_utc
 from app.models.monitoring_action_type import ActionTypeLabels
 
 
@@ -50,8 +51,12 @@ class MonitoringSessionActionCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_times(self) -> MonitoringSessionActionCreate:
-        if self.ended_at is not None and self.ended_at < self.started_at:
+        start = ensure_utc(self.started_at)
+        end = ensure_utc(self.ended_at) if self.ended_at is not None else None
+        if end is not None and end < start:
             raise ValueError("ended_at must be after started_at")
+        self.started_at = start
+        self.ended_at = end
         return self
 
 
@@ -63,6 +68,10 @@ class MonitoringSessionActionUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validate_times(self) -> MonitoringSessionActionUpdate:
+        if self.started_at is not None:
+            self.started_at = ensure_utc(self.started_at)
+        if self.ended_at is not None:
+            self.ended_at = ensure_utc(self.ended_at)
         if (
             self.started_at is not None
             and self.ended_at is not None

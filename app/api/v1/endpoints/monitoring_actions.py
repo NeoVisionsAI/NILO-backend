@@ -4,7 +4,7 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.api.deps import get_current_user, require_root, require_staff
-from app.models.base import utcnow
+from app.models.base import ensure_utc, utcnow
 from app.models.monitoring_action_type import ActionTypeLabels, MonitoringActionType
 from app.models.monitoring_session_action import MonitoringSessionAction
 from app.models.user import User
@@ -154,8 +154,8 @@ async def create_session_action(
         patient_id=session.patient_id,
         node_id=payload.node_id or session.node_id,
         action_type_code=payload.action_type_id,
-        started_at=payload.started_at,
-        ended_at=payload.ended_at,
+        started_at=ensure_utc(payload.started_at),
+        ended_at=ensure_utc(payload.ended_at) if payload.ended_at else None,
         comments=payload.comments,
         recorded_by=actor.id,
     )
@@ -187,17 +187,20 @@ async def update_session_action(
         code = data.pop("action_type_id")
         await get_action_type_or_404(code)
         doc.action_type_code = code
-    started = data.get("started_at", doc.started_at)
-    ended = data.get("ended_at", doc.ended_at)
+    started = ensure_utc(
+        data["started_at"] if "started_at" in data else doc.started_at
+    )
+    ended_raw = data["ended_at"] if "ended_at" in data else doc.ended_at
+    ended = ensure_utc(ended_raw) if ended_raw is not None else None
     if ended is not None and ended < started:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="ended_at must be after started_at",
         )
     if "started_at" in data:
-        doc.started_at = data["started_at"]
+        doc.started_at = started
     if "ended_at" in data:
-        doc.ended_at = data["ended_at"]
+        doc.ended_at = ended
     if "comments" in data:
         doc.comments = data["comments"]
     doc.updated_at = utcnow()

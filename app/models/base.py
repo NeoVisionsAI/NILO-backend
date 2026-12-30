@@ -9,6 +9,13 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def ensure_utc(dt: datetime) -> datetime:
+    """Comparar y persistir datetimes sin mezclar naive/aware."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 class TimestampMixin:
     """Mixin adding created/updated timestamps to a document."""
 
