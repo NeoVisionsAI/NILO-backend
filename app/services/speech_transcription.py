@@ -8,7 +8,10 @@ import subprocess
 import tempfile
 import threading
 import time
+import wave
 from pathlib import Path
+
+import numpy as np
 
 from app.core.config import settings
 
@@ -68,6 +71,19 @@ def _prepare_wav_path(audio_bytes: bytes, source_ext: str) -> tuple[str, list[st
         stderr = (exc.stderr or b"").decode(errors="replace")[-500:]
         raise TranscriptionError(f"ffmpeg failed: {stderr}") from exc
     return wav_path, temp_paths
+
+
+def _wav_path_to_float32(wav_path: str) -> np.ndarray:
+    """16 kHz mono WAV from ffmpeg → float32 (evita PyAV en faster-whisper 1.2.1)."""
+    with wave.open(wav_path, "rb") as wf:
+        if wf.getnchannels() != 1:
+            raise TranscriptionError("Internal WAV is not mono")
+        sample_width = wf.getsampwidth()
+        if sample_width != 2:
+            raise TranscriptionError("Internal WAV is not 16-bit PCM")
+        frames = wf.readframes(wf.getnframes())
+    samples = np.frombuffer(frames, dtype=np.int16).astype(np.float32)
+    return samples / 32768.0
 
 
 def _cleanup_temp(paths: list[str]) -> None:
@@ -171,10 +187,11 @@ def transcribe_audio_bytes(
             beam = 1
         use_vad = len(audio_bytes) > 48_000
         t1 = time.perf_counter()
+        audio_array = _wav_path_to_float32(wav_path)
         with _infer_semaphore:
             try:
                 segments, info = model.transcribe(
-                    wav_path,
+                    audio_array,
                     language=lang,
                     vad_filter=use_vad,
                     beam_size=max(1, beam),
