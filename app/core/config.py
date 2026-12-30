@@ -125,6 +125,7 @@ class Settings(BaseSettings):
             "nilo/commands/#",
             "nilo/orders/#",
             "nilo/nodes/+/events",
+            "nilo/nodes/+/responses",
             "nilo/nodes/events",
             "nilo/test/#",
         ]
@@ -137,6 +138,12 @@ class Settings(BaseSettings):
     # Texto para la UI (host público del broker vía nginx stream, no el host Docker).
     MQTT_PUBLIC_BROKER_HOST: str = ""
     MQTT_COMMANDS_TOPIC_TEMPLATE: str = "nilo/commands/{node_short_id}"
+    # Respuestas RPC del nodo (nilo-node publica aquí con el mismo request_id).
+    MQTT_NODE_HEALTH_TIMEOUT_SEC: float = 8.0
+    # Token opcional (NILO_LOCAL_API_TOKEN en el nodo si require_message_token).
+    MQTT_NODE_MESSAGE_TOKEN: str = ""
+    # Si el paciente tiene node_id, monitoring/start exige health MQTT antes de activar.
+    MQTT_MONITORING_REQUIRE_NODE_HEALTH: bool = True
 
     # --- Backups (config.yaml) ---
     BACKUP_DIR: str = "backups"

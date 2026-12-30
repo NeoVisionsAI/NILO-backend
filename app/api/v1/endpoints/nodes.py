@@ -17,6 +17,8 @@ from app.api.deps import (
     require_node_api_key,
     require_staff,
 )
+from app.schemas.node_health_mqtt import NodeHealthCheckRequest, NodeHealthCheckResponse
+from app.services.node_health_mqtt import perform_node_health_check
 from app.models.base import utcnow
 from app.models.node import Node
 from app.models.user import User
@@ -94,6 +96,23 @@ async def node_heartbeat(
 async def get_authenticated_node(node: Node = Depends(require_node_api_key)) -> Node:
     """Verify node API key and return node metadata (for nilo-node config)."""
     return node
+
+
+@router.post("/{node_id}/health-check", response_model=NodeHealthCheckResponse)
+async def node_health_check(
+    node_id: PydanticObjectId,
+    include_devices: bool = True,
+    timeout_sec: float = 8.0,
+    _: User = Depends(require_staff),
+) -> NodeHealthCheckResponse:
+    """Comprobar que el nodo responde por MQTT antes de monitorizar."""
+    return await perform_node_health_check(
+        NodeHealthCheckRequest(
+            node_id=node_id,
+            include_devices=include_devices,
+            timeout_sec=timeout_sec,
+        )
+    )
 
 
 @router.post(

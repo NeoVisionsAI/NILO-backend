@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, model_validator
 
 from app.models.enums import ClinicianType, PatientType, Sex, UserRole
 from app.schemas.monitoring_session import MonitoringSessionOut
+from app.schemas.node_health_mqtt import NodeHealthCheckResponse
 
 
 class ClinicianProfileIn(BaseModel):
@@ -131,9 +132,17 @@ class AssignNodeRequest(BaseModel):
     node_id: PydanticObjectId | None = None
 
 
+class MonitoringMqttInfo(BaseModel):
+    topic: str
+    node_short_id: str
+    action: str = "monitoring.configure"
+
+
 class MonitoringLifecycleResponse(BaseModel):
     user: UserOut
     session: MonitoringSessionOut
+    node_health: NodeHealthCheckResponse | None = None
+    mqtt: MonitoringMqttInfo | None = None
 
 
 class MonitoringActivePatientOut(BaseModel):

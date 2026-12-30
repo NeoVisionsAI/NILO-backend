@@ -20,3 +20,11 @@ def commands_topic_for_short_id(node_short_id: str, *, template: str) -> str:
     if not NODE_SHORT_ID_RE.match(short):
         raise ValueError("node_short_id must be 8 hex characters")
     return template.format(node_short_id=short)
+
+
+def command_responses_topic_for_mac(mac_address: str) -> str:
+    """Topic donde el nodo publica respuestas RPC (pareado con request_id)."""
+    compact = (
+        mac_address.replace(":", "").replace("-", "").lower().strip()
+    )
+    return f"nilo/nodes/{compact}/responses"

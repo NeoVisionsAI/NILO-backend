@@ -33,6 +33,8 @@ class MqttInboxItem:
 
 
 _inbox: deque[MqttInboxItem] = deque(maxlen=200)
+_response_lock = threading.Lock()
+_pending_responses: dict[str, asyncio.Future] = {}
 
 
 def _inbox_maxlen() -> int:
@@ -103,11 +105,54 @@ def _is_node_notification_topic(topic: str) -> bool:
     return t.startswith("nilo/nodes/") and t.endswith("/events")
 
 
+def _is_command_response_topic(topic: str) -> bool:
+    t = topic.strip()
+    return t.startswith("nilo/nodes/") and t.endswith("/responses")
+
+
+def _try_complete_response(topic: str, payload: str) -> None:
+    try:
+        data = json.loads(payload)
+    except json.JSONDecodeError:
+        return
+    if not isinstance(data, dict):
+        return
+    request_id = data.get("request_id")
+    if not request_id or not isinstance(request_id, str):
+        return
+    with _response_lock:
+        fut = _pending_responses.get(request_id)
+    if fut is None or fut.done() or _async_loop is None:
+        return
+
+    def _set() -> None:
+        if not fut.done():
+            fut.set_result({"topic": topic, **data})
+
+    _async_loop.call_soon_threadsafe(_set)
+
+
+async def wait_for_response(request_id: str, *, timeout_sec: float) -> dict[str, Any]:
+    loop = asyncio.get_running_loop()
+    fut: asyncio.Future = loop.create_future()
+    with _response_lock:
+        _pending_responses[request_id] = fut
+    try:
+        return await asyncio.wait_for(fut, timeout=timeout_sec)
+    except asyncio.TimeoutError:
+        raise TimeoutError(f"MQTT response timeout for request_id={request_id}") from None
+    finally:
+        with _response_lock:
+            _pending_responses.pop(request_id, None)
+
+
 def _on_message(client, userdata, msg):  # noqa: ANN001
     payload = msg.payload.decode(errors="replace")
     topic = msg.topic
     logger.info("MQTT message topic=%s payload=%s", topic, payload[:500])
     _capture_inbox(topic, payload)
+    if _is_command_response_topic(topic):
+        _try_complete_response(topic, payload)
     if _is_node_notification_topic(topic) and _async_loop is not None:
         from app.services.node_notification_mqtt import ingest_node_notification
 

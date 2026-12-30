@@ -22,7 +22,9 @@ from app.schemas.monitoring_mqtt import (
     MonitoringConfigureMqttBody,
     MonitoringConfigureMqttResponse,
 )
+from app.schemas.node_health_mqtt import NodeHealthCheckRequest, NodeHealthCheckResponse
 from app.services.monitoring_mqtt import publish_monitoring_configure
+from app.services.node_health_mqtt import perform_node_health_check
 from app.services.node_notification_mqtt import normalize_mac_key
 
 router = APIRouter()
@@ -203,3 +205,16 @@ async def mqtt_monitoring_configure(
         node_short_id=short,
         payload=payload,
     )
+
+
+@router.post(
+    "/commands/node-health-check",
+    response_model=NodeHealthCheckResponse,
+)
+async def mqtt_node_health_check(
+    body: NodeHealthCheckRequest,
+    _: User = Depends(require_staff),
+) -> NodeHealthCheckResponse:
+    """Ping MQTT al nodo; resumen de cámara/micrófonos (comprobar conexión)."""
+    _require_mqtt_ready()
+    return await perform_node_health_check(body)

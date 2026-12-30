@@ -25,15 +25,19 @@ from app.models.enums import UserRole
 from app.models.node import Node
 from app.models.patient import Patient
 from app.models.user import ClinicianProfile, PatientProfile, User
+from app.core.config import settings
+from app.domain.node_mqtt_topics import commands_topic_for_short_id
 from app.schemas.monitoring_session import MonitoringSessionOut
 from app.schemas.user import (
     AssignNodeRequest,
     MonitoringActivePatientOut,
     MonitoringLifecycleResponse,
+    MonitoringMqttInfo,
     UserCreate,
     UserOut,
     UserUpdate,
 )
+from app.services.monitoring_mqtt import get_node_or_404, short_id_for_node
 from app.services.clinical_patient import (
     delete_clinical_patient,
     sync_clinical_patient,
@@ -307,7 +311,9 @@ async def update_user(
     response_model=MonitoringLifecycleResponse,
 )
 async def monitoring_start(
-    user_id: PydanticObjectId, actor: User = Depends(get_current_user)
+    user_id: PydanticObjectId,
+    verify_node: bool = True,
+    actor: User = Depends(get_current_user),
 ) -> MonitoringLifecycleResponse:
     target = await User.get(user_id)
     if target is None:
@@ -317,10 +323,24 @@ async def monitoring_start(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not allowed to update this user",
         )
-    user, session = await start_patient_monitoring(target)
+    user, session, node_health = await start_patient_monitoring(
+        target, verify_node=verify_node
+    )
+    mqtt_info = None
+    profile = user.patient_profile
+    if profile and profile.node_id is not None:
+        node = await get_node_or_404(profile.node_id)
+        short = await short_id_for_node(node)
+        topic = commands_topic_for_short_id(
+            short, template=settings.MQTT_COMMANDS_TOPIC_TEMPLATE
+        )
+        mqtt_info = MonitoringMqttInfo(topic=topic, node_short_id=short)
+
     return MonitoringLifecycleResponse(
         user=UserOut.model_validate(user),
         session=MonitoringSessionOut.model_validate(session),
+        node_health=node_health,
+        mqtt=mqtt_info,
     )
 
 
