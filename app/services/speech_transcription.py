@@ -181,40 +181,51 @@ def transcribe_audio_bytes(
         lang = language or settings.WHISPER_LANGUAGE or None
         if lang == "":
             lang = None
-        short_clip = len(audio_bytes) <= 200_000
+        audio_array = _wav_path_to_float32(wav_path)
+        duration_sec = len(audio_array) / 16000.0
+        short_clip = duration_sec <= 30.0 or len(audio_bytes) <= 200_000
         beam = settings.WHISPER_BEAM_SIZE
         if short_clip and beam > 1:
             beam = 1
-        use_vad = len(audio_bytes) > 48_000
+        # VAD solo en clips largos; en webm corto el tamaño en bytes engaña y borra toda la pista.
+        use_vad = duration_sec > 30.0
+
+        def _run(vad_filter: bool) -> tuple[list[str], object]:
+            segments, info = model.transcribe(
+                audio_array,
+                language=lang,
+                vad_filter=vad_filter,
+                beam_size=max(1, beam),
+                condition_on_previous_text=not short_clip,
+                without_timestamps=True,
+            )
+            parts = [seg.text.strip() for seg in segments if seg.text.strip()]
+            return parts, info
+
         t1 = time.perf_counter()
-        audio_array = _wav_path_to_float32(wav_path)
         with _infer_semaphore:
             try:
-                segments, info = model.transcribe(
-                    audio_array,
-                    language=lang,
-                    vad_filter=use_vad,
-                    beam_size=max(1, beam),
-                    condition_on_previous_text=not short_clip,
-                    without_timestamps=True,
-                )
-                parts = [seg.text.strip() for seg in segments if seg.text.strip()]
+                parts, info = _run(use_vad)
+                text = " ".join(parts).strip()
+                if not text and use_vad:
+                    parts, info = _run(False)
+                    text = " ".join(parts).strip()
             except Exception as exc:  # noqa: BLE001
                 raise TranscriptionError(f"Whisper inference failed: {exc}") from exc
         whisper_ms = (time.perf_counter() - t1) * 1000
-        text = " ".join(parts).strip()
         detected = getattr(info, "language", None)
         total_ms = (time.perf_counter() - t0) * 1000
         logger.info(
-            "Transcribed %.1f KiB in %.0fms (ffmpeg=%.0fms whisper=%.0fms beam=%s)",
+            "Transcribed %.1f KiB (%.1fs) in %.0fms (ffmpeg=%.0fms whisper=%.0fms beam=%s vad=%s) chars=%d",
             len(audio_bytes) / 1024,
+            duration_sec,
             total_ms,
             ffmpeg_ms,
             whisper_ms,
             beam,
+            use_vad,
+            len(text),
         )
-        if not text:
-            raise TranscriptionError("No speech detected in audio")
         return text, detected
     finally:
         _cleanup_temp(temps)
